@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CONOC - Reservas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+  <style>
+    /* Loader */
+    #loader {
+      position: fixed;
+      background: #d0f0ec;
+      color: #00695c;
+      font-size: 30px;
+      width: 100%;
+      height: 100%;
+      top: 0; left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      animation: fadeOut 1s ease forwards;
+      animation-delay: 2s;
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #d0f0ec, #ffffff);
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #form-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    form {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+      animation: fadeInUp 1s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      0% {
+        opacity: 0;
+        transform: translateY(50px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 5px;
+      color: #333;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: #26a69a;
+      outline: none;
+      box-shadow: 0 0 5px rgba(38,166,154,0.3);
+    }
+
+    .counter {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .counter button {
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      background: #00796b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .counter button:hover {
+      background: #004d40;
+    }
+
+    .counter input {
+      width: 60px;
+      text-align: center;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    #precioTotal {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 15px;
+      color: #00796b;
+      font-weight: bold;
+    }
+
+    button[type="submit"] {
+      background: #00796b;
+      color: white;
+      padding: 14px;
+      border: none;
+      width: 100%;
+      font-size: 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button[type="submit"]:hover {
+      background: #004d40;
+      transform: scale(1.03);
+    }
+
+    .hora-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .hora-group input {
+      flex: 1;
+    }
+
+    .hora-group select {
+      width: 80px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Pantalla de carga -->
+<div id="loader">
+  <h1>Reservas - CONOC</h1>
+</div>
+
+<!-- Contenedor centrado -->
+<div id="form-container">
+  <form id="formulario">
+    <label>Nombre completo:</label>
+    <input type="text" name="nombre" required>
+
+    <label>Correo electrónico:</label>
+    <input type="email" name="correo" required>
+
+    <label>Hora de reserva:</label>
+    <div class="hora-group">
+      <input type="text" id="hora" placeholder="Ej: 03:30" required>
+      <select id="ampm" required>
+        <option value="AM">AM</option>
+        <option value="PM">PM</option>
+      </select>
+    </div>
+
+    <label>¿Cuántas personas irán?</label>
+    <div class="counter">
+      <button type="button" onclick="cambiarCantidad(-1)">-</button>
+      <input type="text" id="cantidad" value="1" readonly>
+      <button type="button" onclick="cambiarCantidad(1)">+</button>
+    </div>
+
+    <label>Tipo de servicio:</label>
+    <select id="servicio" name="servicio" onchange="calcularPrecio()">
+      <option value="Tina">Tina (S/3 por persona)</option>
+      <option value="Piscina">Piscina (S/1 por persona)</option>
+      <option value="Socabón">Socabón (S/5 por persona)</option>
+    </select>
+
+    <div id="precioTotal">Total: S/3.00</div>
+
+    <button type="submit">Reservar</button>
+  </form>
+</div>
+
+<script>
+  let cantidad = 1;
+
+  function cambiarCantidad(valor) {
+    cantidad += valor;
+    if (cantidad < 1) cantidad = 1;
+    if (cantidad > 4) cantidad = 4;
+    document.getElementById("cantidad").value = cantidad;
+    calcularPrecio();
+  }
+
+  function calcularPrecio() {
+    const tipo = document.getElementById("servicio").value;
+    let precio = 0;
+    if (tipo === "Tina") precio = 3;
+    else if (tipo === "Piscina") precio = 1;
+    else if (tipo === "Socabón") precio = 5;
+
+    const total = precio * cantidad;
+    document.getElementById("precioTotal").innerText = `Total: S/${total.toFixed(2)}`;
+  }
+
+  // Inicializar EmailJS
+  emailjs.init("FzvYh3OeaITMdhJ5c");
+
+  document.getElementById("formulario").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const nombre = this.nombre.value;
+    const correo = this.correo.value;
+    const hora = document.getElementById("hora").value + " " + document.getElementById("ampm").value;
+    const servicio = this.servicio.value;
+    const total = document.getElementById("precioTotal").innerText;
+
+    const templateParams = {
+      nombre,
+      correo,
+      hora,
+      servicio,
+      personas: cantidad,
+      total
+    };
+
+    emailjs.send("service_conoc", "template_conoc", templateParams)
+      .then(() => {
+        alert("✅ Reserva enviada con éxito");
+        this.reset();
+        cantidad = 1;
+        document.getElementById("cantidad").value = "1";
+        calcularPrecio();
+      }, () => {
+        alert("❌ Error al enviar la reserva. Intenta más tarde.");
+      });
+  });
+
+  calcularPrecio();
+</script>
+
+</body>
+</html>
